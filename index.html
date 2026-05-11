@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zahlenzwillinge – Memory</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --phgr-gelb:       #c7d200;
+  --phgr-tuerkis:    #23b2c6;
+  --phgr-rot:        #ed6a69;
+  --phgr-orange:     #fbb900;
+  --phgr-violett:    #6169af;
+  --phgr-dunkelgrau: #878787;
+  --phgr-mittelgrau: #c6c6c6;
+  --phgr-hellgrau:   #ececec;
+  --card-w:  88px;
+  --card-h: 118px;
+  --card-r:   14px;
+  --gap:      12px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Nunito', 'Comic Neue', 'Comic Sans MS', cursive, sans-serif;
+  background: #f0f0ea;
+  height: 100vh;
+  overflow: hidden;
+  display: flex;
+}
+
+/* ── LAYOUT ──────────────────────────────────── */
+#app {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+/* ── CARD AREA ───────────────────────────────── */
+#card-area {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 40% 40%, #fafaf5 0%, #e6e6de 100%);
+  transition: background 0.4s;
+  position: relative;
+  overflow: hidden;
+}
+
+#empty-state {
+  text-align: center;
+  color: var(--phgr-mittelgrau);
+  font-size: 18px;
+  font-weight: 700;
+  pointer-events: none;
+  user-select: none;
+}
+#empty-state .big-icon {
+  font-size: 72px;
+  display: block;
+  margin-bottom: 14px;
+  opacity: 0.5;
+}
+
+#card-grid {
+  display: none;
+  gap: var(--gap);
+}
+
+/* ── SIDEBAR ─────────────────────────────────── */
+#sidebar {
+  width: 272px;
+  min-width: 272px;
+  background: #ffffff;
+  border-left: 4px solid var(--phgr-gelb);
+  padding: 24px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  transition: width 0.45s cubic-bezier(0.4,0,0.2,1),
+              min-width 0.45s cubic-bezier(0.4,0,0.2,1),
+              padding 0.45s cubic-bezier(0.4,0,0.2,1),
+              opacity 0.3s ease,
+              border-width 0.45s ease;
+}
+
+#sidebar.hidden {
+  width: 0;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  border-width: 0;
+}
+
+/* ── LABELS ──────────────────────────────────── */
+.section-label {
+  font-size: 10px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: var(--phgr-dunkelgrau);
+  margin-bottom: 10px;
+  white-space: nowrap;
+}
+
+/* ── F1: CARD COUNT ──────────────────────────── */
+#count-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.count-btn {
+  background: var(--phgr-hellgrau);
+  border: 2.5px solid transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 6px 8px;
+  transition: all 0.2s ease;
+  min-height: 72px;
+}
+.count-btn:hover  { background: #dcdcd2; transform: translateY(-1px); }
+.count-btn.active { border-color: var(--phgr-tuerkis); background: #e8f8fb; }
+
+.card-preview {
+  display: grid;
+  gap: 2px;
+}
+.mini-card {
+  width: 9px; height: 12px;
+  background: var(--phgr-mittelgrau);
+  border-radius: 2px;
+  transition: background 0.2s;
+}
+.count-btn.active .mini-card { background: var(--phgr-tuerkis); }
+
+.count-label {
+  font-size: 9px; font-weight: 900;
+  color: var(--phgr-dunkelgrau);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+/* ── F2: NUMBER RANGE ────────────────────────── */
+#range-buttons {
+  display: flex; flex-direction: column; gap: 8px;
+}
+
+.range-btn {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--phgr-hellgrau);
+  border: 2.5px solid transparent;
+  border-radius: 12px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: left;
+}
+.range-btn:hover  { background: #dcdcd2; transform: translateX(2px); }
+.range-btn.active { border-color: var(--phgr-gelb); background: #f6f8d0; }
+
+.hundertertafel {
+  display: grid;
+  grid-template-columns: repeat(10, 4.5px);
+  gap: 1.5px;
+  flex-shrink: 0;
+}
+.ht-cell {
+  width: 4.5px; height: 4.5px;
+  border-radius: 1px;
+  background: var(--phgr-mittelgrau);
+}
+.ht-cell.c10  { background: var(--phgr-gelb); }
+.ht-cell.c20  { background: var(--phgr-tuerkis); }
+.ht-cell.c100 { background: var(--phgr-orange); }
+
+.range-label {
+  font-size: 13px; font-weight: 900; color: #333; white-space: nowrap;
+}
+
+/* ── F3: START ───────────────────────────────── */
+#start-btn {
+  background: var(--phgr-gelb);
+  color: #333; border: none;
+  border-radius: 14px;
+  padding: 16px;
+  font-size: 18px; font-weight: 900;
+  font-family: inherit;
+  cursor: pointer; width: 100%;
+  transition: all 0.18s;
+  letter-spacing: 0.03em;
+  box-shadow: 0 5px 0 #a3ab00;
+  white-space: nowrap;
+}
+#start-btn:hover  { background: #d4e000; transform: translateY(-2px); box-shadow: 0 7px 0 #a3ab00; }
+#start-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #a3ab00; }
+
+/* ── LOGO ────────────────────────────────────── */
+.phgr-logo {
+  margin-top: auto; text-align: center;
+  opacity: 0.3; font-size: 13px;
+  padding-top: 12px;
+  border-top: 1px solid var(--phgr-hellgrau);
+  white-space: nowrap;
+}
+.phgr-logo .ph { font-style: italic; font-weight: 700; }
+.phgr-logo .gr { font-variant: small-caps; font-weight: 400; }
+
+/* ── CARDS ───────────────────────────────────── */
+.card {
+  width: var(--card-w);
+  height: var(--card-h);
+  perspective: 700px;
+  cursor: pointer;
+}
+
+.card-inner {
+  position: relative;
+  width: 100%; height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: var(--card-r);
+}
+
+.card.flipped .card-inner,
+.card.matched .card-inner { transform: rotateY(180deg); }
+
+.card-face {
+  position: absolute; inset: 0;
+  backface-visibility: hidden;
+  border-radius: var(--card-r);
+  display: flex; align-items: center; justify-content: center;
+}
+
+.card-back {
+  background: var(--phgr-violett);
+  background-image:
+    radial-gradient(circle at 50% 50%, rgba(255,255,255,0.22) 2.5px, transparent 2.5px);
+  background-size: 14px 14px;
+  font-size: 32px;
+  box-shadow: 0 6px 18px rgba(0,0,0,0.18), inset 0 1px 0 rgba(255,255,255,0.18);
+}
+
+.card-front {
+  background: #fff;
+  transform: rotateY(180deg);
+  border: 3px solid var(--phgr-hellgrau);
+  box-shadow: 0 6px 18px rgba(0,0,0,0.1);
+  font-weight: 900;
+  color: #1a1a1a;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.card.matched .card-front {
+  background: #f0fff8;
+  border-color: var(--phgr-tuerkis);
+  color: var(--phgr-tuerkis);
+}
+
+@keyframes dealCard {
+  from { opacity: 0; transform: scale(0.55) rotateY(-20deg); }
+  to   { opacity: 1; transform: scale(1)    rotateY(0deg);   }
+}
+.card { animation: dealCard 0.4s ease backwards; }
+
+/* ── WIN OVERLAY ─────────────────────────────── */
+#win-overlay {
+  display: none; position: fixed; inset: 0;
+  background: rgba(199, 210, 0, 0.93);
+  align-items: center; justify-content: center;
+  flex-direction: column; gap: 16px;
+  z-index: 200;
+  backdrop-filter: blur(6px);
+}
+#win-overlay.show { display: flex; }
+
+.win-emoji { font-size: 88px; animation: bounce 0.55s ease infinite alternate; }
+@keyframes bounce {
+  from { transform: translateY(0) rotate(-5deg); }
+  to   { transform: translateY(-18px) rotate(5deg); }
+}
+
+.win-text {
+  font-size: 34px; font-weight: 900; color: #222;
+  text-align: center; text-shadow: 0 2px 0 rgba(255,255,255,0.4);
+}
+
+#again-btn {
+  margin-top: 8px; background: #fff; color: #333;
+  border: none; border-radius: 14px;
+  padding: 14px 32px;
+  font-size: 18px; font-weight: 900; font-family: inherit;
+  cursor: pointer;
+  box-shadow: 0 5px 0 rgba(0,0,0,0.1);
+  transition: all 0.18s;
+}
+#again-btn:hover { transform: translateY(-2px); box-shadow: 0 7px 0 rgba(0,0,0,0.1); }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- SPIELFELD -->
+  <div id="card-area">
+    <div id="empty-state">
+      <span class="big-icon">🃏</span>
+      Einstellungen wählen<br>und los geht's!
+    </div>
+    <div id="card-grid"></div>
+  </div>
+
+  <!-- SEITENLEISTE -->
+  <div id="sidebar">
+
+    <!-- F1: Anzahl Kärtchen -->
+    <div>
+      <div class="section-label">Wie viele Kärtchen?</div>
+      <div id="count-buttons"></div>
+    </div>
+
+    <!-- F2: Zahlenraum -->
+    <div>
+      <div class="section-label">Welche Zahlen?</div>
+      <div id="range-buttons"></div>
+    </div>
+
+    <!-- F3: Start -->
+    <div>
+      <button id="start-btn">▶ Start</button>
+    </div>
+
+    <!-- phGR Logo -->
+    <div class="phgr-logo">
+      <span class="ph">ph</span><span class="gr">GR</span>
+    </div>
+
+  </div>
+</div>
+
+<!-- WIN-OVERLAY -->
+<div id="win-overlay">
+  <div class="win-emoji">🎉</div>
+  <div class="win-text">Alle Paare gefunden!</div>
+  <button id="again-btn" onclick="closeWin()">Nochmal spielen ↺</button>
+</div>
+
+<script>
+// ── STATE ──────────────────────────────────────
+const S = {
+  cardCount: 8,
+  maxNumber: 20,
+  cards: [],
+  flipped: [],
+  matched: 0,
+  locked: false
+};
+
+// ── CONFIG ─────────────────────────────────────
+const CARD_OPTS = [
+  { count: 6,  cols: 3, label: '3 Paare' },
+  { count: 8,  cols: 4, label: '4 Paare' },
+  { count: 10, cols: 5, label: '5 Paare' },
+  { count: 12, cols: 4, label: '6 Paare' }
+];
+
+const RANGE_OPTS = [
+  { max: 10,  label: 'bis 10',  rows: 1,  cls: 'c10'  },
+  { max: 20,  label: 'bis 20',  rows: 2,  cls: 'c20'  },
+  { max: 100, label: 'bis 100', rows: 10, cls: 'c100' }
+];
+
+// ── HUNDERTERTAFEL ─────────────────────────────
+function buildHT(coloredRows, cls) {
+  const el = document.createElement('div');
+  el.className = 'hundertertafel';
+  for (let i = 0; i < 100; i++) {
+    const c = document.createElement('div');
+    c.className = 'ht-cell' + (Math.floor(i / 10) < coloredRows ? ' ' + cls : '');
+    el.appendChild(c);
+  }
+  return el;
+}
+
+// ── F1: COUNT BUTTONS ──────────────────────────
+function buildCountButtons() {
+  const wrap = document.getElementById('count-buttons');
+  CARD_OPTS.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'count-btn' + (opt.count === S.cardCount ? ' active' : '');
+    btn.onclick = () => {
+      S.cardCount = opt.count;
+      wrap.querySelectorAll('.count-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+    // Mini-Karten-Raster
+    const preview = document.createElement('div');
+    preview.className = 'card-preview';
+    preview.style.gridTemplateColumns = `repeat(${opt.cols}, 9px)`;
+    for (let i = 0; i < opt.count; i++) {
+      const mc = document.createElement('div');
+      mc.className = 'mini-card';
+      preview.appendChild(mc);
+    }
+    btn.appendChild(preview);
+    const lbl = document.createElement('div');
+    lbl.className = 'count-label';
+    lbl.textContent = opt.label;
+    btn.appendChild(lbl);
+    wrap.appendChild(btn);
+  });
+}
+
+// ── F2: RANGE BUTTONS ──────────────────────────
+function buildRangeButtons() {
+  const wrap = document.getElementById('range-buttons');
+  RANGE_OPTS.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'range-btn' + (opt.max === S.maxNumber ? ' active' : '');
+    btn.onclick = () => {
+      S.maxNumber = opt.max;
+      wrap.querySelectorAll('.range-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    };
+    btn.appendChild(buildHT(opt.rows, opt.cls));
+    const lbl = document.createElement('span');
+    lbl.className = 'range-label';
+    lbl.textContent = opt.label;
+    btn.appendChild(lbl);
+    wrap.appendChild(btn);
+  });
+}
+
+// ── FONTGRÖSSE NACH ZAHL ───────────────────────
+function numFont(n) {
+  if (n < 10)  return '58px';
+  if (n < 100) return '44px';
+  return '34px';
+}
+
+// ── KARTEN GENERIEREN ──────────────────────────
+function generateCards() {
+  const pairs = S.cardCount / 2;
+  // Fisher-Yates Shuffle
+  const pool = Array.from({ length: S.maxNumber }, (_, i) => i + 1);
+  for (let i = pool.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+  }
+  const nums = pool.slice(0, pairs);
+  const doubled = [...nums, ...nums].sort(() => Math.random() - 0.5);
+  return doubled.map((num, id) => ({ id, num, flipped: false, matched: false }));
+}
+
+// ── KARTEN RENDERN ─────────────────────────────
+function renderCards() {
+  const grid = document.getElementById('card-grid');
+  grid.innerHTML = '';
+  const opt = CARD_OPTS.find(o => o.count === S.cardCount);
+  grid.style.gridTemplateColumns = `repeat(${opt.cols}, var(--card-w))`;
+  grid.style.display = 'grid';
+
+  document.getElementById('empty-state').style.display = 'none';
+
+  S.cards.forEach((card, idx) => {
+    const el = document.createElement('div');
+    el.className = 'card';
+    el.dataset.id = card.id;
+    el.style.animationDelay = `${idx * 45}ms`;
+    el.innerHTML = `
+      <div class="card-inner">
+        <div class="card-face card-back">⭐</div>
+        <div class="card-face card-front" style="font-size:${numFont(card.num)}">${card.num}</div>
+      </div>`;
+    el.addEventListener('click', () => handleClick(card.id));
+    grid.appendChild(el);
+  });
+}
+
+// ── KLICK-LOGIK ────────────────────────────────
+function handleClick(id) {
+  if (S.locked) return;
+  const card = S.cards[id];
+  if (card.flipped || card.matched) return;
+
+  card.flipped = true;
+  S.flipped.push(id);
+  document.querySelector(`[data-id="${id}"]`).classList.add('flipped');
+
+  if (S.flipped.length < 2) return;
+
+  const [id1, id2] = S.flipped;
+  const c1 = S.cards[id1];
+  const c2 = S.cards[id2];
+
+  if (c1.num === c2.num) {
+    // ✓ MATCH
+    c1.matched = c2.matched = true;
+    document.querySelector(`[data-id="${id1}"]`).classList.add('matched');
+    document.querySelector(`[data-id="${id2}"]`).classList.add('matched');
+    S.matched += 2;
+    S.flipped = [];
+    S.locked = false;
+    if (S.matched === S.cardCount) setTimeout(showWin, 600);
+  } else {
+    // ✗ KEIN MATCH → nach 2s zurückdrehen
+    S.locked = true;
+    setTimeout(() => {
+      c1.flipped = c2.flipped = false;
+      document.querySelector(`[data-id="${id1}"]`).classList.remove('flipped');
+      document.querySelector(`[data-id="${id2}"]`).classList.remove('flipped');
+      S.flipped = [];
+      S.locked = false;
+    }, 2000);
+  }
+}
+
+// ── START ──────────────────────────────────────
+function startGame() {
+  S.cards = generateCards();
+  S.flipped = [];
+  S.matched = 0;
+  S.locked = false;
+  renderCards();
+  document.getElementById('sidebar').classList.add('hidden');
+}
+
+// ── WIN ────────────────────────────────────────
+function showWin() {
+  document.getElementById('win-overlay').classList.add('show');
+  document.getElementById('sidebar').classList.remove('hidden');
+}
+
+function closeWin() {
+  document.getElementById('win-overlay').classList.remove('show');
+  document.getElementById('card-grid').style.display = 'none';
+  document.getElementById('card-grid').innerHTML = '';
+  document.getElementById('empty-state').style.display = 'block';
+}
+
+// ── INIT ───────────────────────────────────────
+buildCountButtons();
+buildRangeButtons();
+document.getElementById('start-btn').addEventListener('click', startGame);
+</script>
+</body>
+</html>
